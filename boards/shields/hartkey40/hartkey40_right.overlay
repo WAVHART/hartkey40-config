@@ -1,0 +1,29 @@
+#include "hartkey40.dtsi"
+
+&default_transform {
+    col-offset = <5>;
+};
+
+&kscan0 {
+    col-gpios
+        = <&pro_micro 14 GPIO_ACTIVE_HIGH> // 111 (Col 0 - innermost)
+        , <&pro_micro 15 GPIO_ACTIVE_HIGH> // 113 (Col 1)
+        , <&pro_micro 18 GPIO_ACTIVE_HIGH> // 115 (Col 2)
+        , <&pro_micro 19 GPIO_ACTIVE_HIGH> // 002 (Col 3)
+        , <&pro_micro 20 GPIO_ACTIVE_HIGH> // 029 (Col 4 - outermost)
+        ;
+};
+
+/ {
+    aliases {
+        indicator-led = &status_led;
+    };
+
+    status_leds {
+        compatible = "gpio-leds";
+        status_led: status_led {
+            gpios = <&pro_micro 1 GPIO_ACTIVE_HIGH>; // 006 (external LED + resistor to GND)
+            label = "Status LED";
+        };
+    };
+};

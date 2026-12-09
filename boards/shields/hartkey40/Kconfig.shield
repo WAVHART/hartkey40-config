@@ -1,0 +1,5 @@
+config SHIELD_HARTKEY40_LEFT
+    def_bool $(shields_list_contains,hartkey40_left)
+
+config SHIELD_HARTKEY40_LEFT
+	def_bool $(shields_list_contains,hartkey40_right)

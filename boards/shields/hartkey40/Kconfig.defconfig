@@ -1,0 +1,15 @@
+if SHIELD_HARTKEY40
+
+config ZMK_KEYBOARD_NAME
+    default "HartKey40"
+
+config ZMK_SPLIT_ROLE_CENTRAL
+	default y
+endif
+
+if SHIELD_HARTKEY40_LEFT || SHIELD_HARTKEY40_RIGHT
+
+config ZMK_SPLIT
+	default y 
+
+endif

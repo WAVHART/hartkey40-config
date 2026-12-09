@@ -1,14 +1,16 @@
 manifest:
-  defaults:
-    revision: v0.3
   remotes:
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
-    # Additional modules containing boards/shields/custom code can be listed here as well
-    # See https://docs.zephyrproject.org/3.2.0/develop/west/manifest.html#projects
+    - name: BlueDrink9
+      url-base: https://github.com/BlueDrink9
   projects:
     - name: zmk
       remote: zmkfirmware
+      revision: v0.3 # Keep whatever revision your template already uses
       import: app/west.yml
+    - name: zmk-poor-mans-led-indicator
+      remote: BlueDrink9
+      revision: main
   self:
     path: config
