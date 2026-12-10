@@ -100,7 +100,12 @@ Artifacts:
 
 ## Display orientation
 
-The left OLED stays a native **128×64** SSD1306 panel. Because SSD1306 only supports 0°/180° in hardware, a **90° clockwise** portrait mount is handled in software via a custom status screen (`HARTKEY40_ROTATED_DISPLAY`) that canvas-rotates the UI the same way nice!view does.
+The left OLED stays a native **128×64** SSD1306 panel (Elegoo yellow/blue). Because SSD1306 only supports 0°/180° in hardware, the portrait mount is handled in software (`HARTKEY40_ROTATED_DISPLAY`):
+
+- **Yellow margin (left):** left + right battery bars (`CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING`)
+- **Blue section:** active BLE profile only (`P1` …)
+
+Profile text is canvas-rotated 90° clockwise so it reads upright when the yellow band is on the left.
 
 If the text ends up mirrored or 180° off after you flash, say which way the yellow band faces and we can flip `segment-remap` / `com-invdir` or the rotation angle.
 

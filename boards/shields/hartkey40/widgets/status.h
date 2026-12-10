@@ -4,11 +4,14 @@
 #include <zephyr/kernel.h>
 #include "util.h"
 
+#define PROFILE_CANVAS 48
+
 struct zmk_widget_status {
 	sys_snode_t node;
 	lv_obj_t *obj;
-	lv_color_t cbuf[CANVAS_SIZE * CANVAS_SIZE];
-	lv_color_t cbuf2[CANVAS_SIZE * CANVAS_SIZE];
+	lv_obj_t *profile_canvas;
+	lv_color_t cbuf[128 * 64];
+	lv_color_t profile_buf[PROFILE_CANVAS * PROFILE_CANVAS];
 	struct status_state state;
 };
 

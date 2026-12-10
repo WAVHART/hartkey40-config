@@ -7,30 +7,21 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/battery.h>
 #include <zmk/ble.h>
 #include <zmk/display.h>
+#include <zmk/endpoints.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/battery_state_changed.h>
 #include <zmk/events/ble_active_profile_changed.h>
 #include <zmk/events/endpoint_changed.h>
-#include <zmk/events/layer_state_changed.h>
 #include <zmk/events/usb_conn_state_changed.h>
-#include <zmk/keymap.h>
 #include <zmk/usb.h>
+
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+#include <zmk/split/central.h>
+#endif
 
 #include "status.h"
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
-
-struct output_status_state {
-	struct zmk_endpoint_instance selected_endpoint;
-	int active_profile_index;
-	bool active_profile_connected;
-	bool active_profile_bonded;
-};
-
-struct layer_status_state {
-	zmk_keymap_layer_index_t index;
-	const char *label;
-};
 
 struct battery_status_state {
 	uint8_t level;
@@ -39,69 +30,70 @@ struct battery_status_state {
 #endif
 };
 
-static void draw_top(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
-	lv_obj_t *canvas = lv_obj_get_child(widget, 0);
+struct output_status_state {
+	struct zmk_endpoint_instance selected_endpoint;
+	int active_profile_index;
+	bool active_profile_connected;
+	bool active_profile_bonded;
+};
 
-	lv_draw_label_dsc_t label_dsc;
-	init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_16, LV_TEXT_ALIGN_RIGHT);
-	lv_draw_rect_dsc_t rect_black_dsc;
-	init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
+/*
+ * Native panel is 128x64 with the Elegoo yellow band at y=0..15 (top).
+ * Mounted portrait with yellow on the LEFT, so:
+ *   - yellow band (y=0..15)  -> visual left margin  -> both batteries
+ *   - blue area   (y=16..63) -> visual right block  -> profile only
+ *
+ * Along the yellow strip after mount: native x=127 is visual top, x=0 is bottom.
+ */
+static void draw_yellow_batteries(lv_obj_t *canvas, const struct status_state *state) {
+	lv_draw_rect_dsc_t bg;
+	init_rect_dsc(&bg, LVGL_BACKGROUND);
+	lv_canvas_draw_rect(canvas, 0, 0, 128, YELLOW_H, &bg);
 
-	lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
-	draw_battery(canvas, state);
+	/* Central / left half battery near visual top of the yellow strip. */
+	draw_battery_bar(canvas, 78, 3, 46, 10, state->battery_left, state->charging_left);
 
-	char output_text[10] = {};
-	switch (state->selected_endpoint.transport) {
-	case ZMK_TRANSPORT_USB:
-		strcat(output_text, LV_SYMBOL_USB);
-		break;
-	case ZMK_TRANSPORT_BLE:
-		if (state->active_profile_bonded) {
-			strcat(output_text, state->active_profile_connected ? LV_SYMBOL_WIFI
-									    : LV_SYMBOL_CLOSE);
-		} else {
-			strcat(output_text, LV_SYMBOL_SETTINGS);
-		}
-		break;
-	}
-
-	lv_canvas_draw_text(canvas, 0, 0, CANVAS_SIZE, &label_dsc, output_text);
-
-	char profile_text[8] = {};
-	snprintf(profile_text, sizeof(profile_text), "P%d", state->active_profile_index + 1);
-	lv_canvas_draw_text(canvas, 0, 22, CANVAS_SIZE, &label_dsc, profile_text);
-
-	rotate_canvas_90_cw(canvas, cbuf);
+	/* Peripheral / right half battery near visual bottom of the yellow strip. */
+	uint8_t right_level = state->right_known ? state->battery_right : 0;
+	draw_battery_bar(canvas, 4, 3, 46, 10, right_level, false);
 }
 
-static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
-	lv_obj_t *canvas = lv_obj_get_child(widget, 1);
+static void draw_profile(struct zmk_widget_status *widget, const struct status_state *state) {
+	lv_obj_t *canvas = widget->profile_canvas;
 
-	lv_draw_rect_dsc_t rect_black_dsc;
-	init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
-	lv_draw_label_dsc_t label_dsc;
-	init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_14, LV_TEXT_ALIGN_CENTER);
+	lv_draw_rect_dsc_t bg;
+	init_rect_dsc(&bg, LVGL_BACKGROUND);
+	lv_canvas_draw_rect(canvas, 0, 0, PROFILE_CANVAS, PROFILE_CANVAS, &bg);
 
-	lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
+	lv_draw_label_dsc_t label;
+	init_label_dsc(&label, LVGL_FOREGROUND, &lv_font_montserrat_28, LV_TEXT_ALIGN_CENTER);
 
-	if (state->layer_label == NULL || strlen(state->layer_label) == 0) {
-		char text[12] = {};
-		snprintf(text, sizeof(text), "LAYER %u", state->layer_index);
-		lv_canvas_draw_text(canvas, 0, 20, CANVAS_SIZE, &label_dsc, text);
-	} else {
-		lv_canvas_draw_text(canvas, 0, 20, CANVAS_SIZE, &label_dsc, state->layer_label);
-	}
+	char text[4] = {};
+	snprintf(text, sizeof(text), "P%d", state->active_profile_index + 1);
+	lv_canvas_draw_text(canvas, 0, 8, PROFILE_CANVAS, &label, text);
 
-	rotate_canvas_90_cw(canvas, cbuf);
+	/* Rotate so profile reads upright when yellow band is on the left. */
+	rotate_canvas_90_cw(canvas, widget->profile_buf, PROFILE_CANVAS);
+}
+
+static void redraw(struct zmk_widget_status *widget) {
+	lv_obj_t *canvas = lv_obj_get_child(widget->obj, 0);
+
+	lv_draw_rect_dsc_t bg;
+	init_rect_dsc(&bg, LVGL_BACKGROUND);
+	lv_canvas_draw_rect(canvas, 0, 0, 128, 64, &bg);
+
+	draw_yellow_batteries(canvas, &widget->state);
+	draw_profile(widget, &widget->state);
 }
 
 static void set_battery_status(struct zmk_widget_status *widget,
 			       struct battery_status_state state) {
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
-	widget->state.charging = state.usb_present;
+	widget->state.charging_left = state.usb_present;
 #endif
-	widget->state.battery = state.level;
-	draw_top(widget->obj, widget->cbuf, &widget->state);
+	widget->state.battery_left = state.level;
+	redraw(widget);
 }
 
 static void battery_status_update_cb(struct battery_status_state state) {
@@ -126,13 +118,53 @@ ZMK_SUBSCRIPTION(widget_battery_status, zmk_battery_state_changed);
 ZMK_SUBSCRIPTION(widget_battery_status, zmk_usb_conn_state_changed);
 #endif
 
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+struct peripheral_battery_state {
+	uint8_t level;
+	bool known;
+};
+
+static void peripheral_battery_update_cb(struct peripheral_battery_state state) {
+	struct zmk_widget_status *widget;
+	SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
+		widget->state.battery_right = state.level;
+		widget->state.right_known = state.known;
+		redraw(widget);
+	}
+}
+
+static struct peripheral_battery_state peripheral_battery_get_state(const zmk_event_t *eh) {
+	const struct zmk_peripheral_battery_state_changed *ev =
+		as_zmk_peripheral_battery_state_changed(eh);
+	uint8_t level = 0;
+	bool known = false;
+
+	if (ev != NULL) {
+		if (ev->source == 0) {
+			level = ev->state_of_charge;
+			known = true;
+		} else if (zmk_split_central_get_peripheral_battery_level(0, &level) == 0) {
+			known = true;
+		}
+	} else if (zmk_split_central_get_peripheral_battery_level(0, &level) == 0) {
+		known = true;
+	}
+
+	return (struct peripheral_battery_state){.level = level, .known = known};
+}
+
+ZMK_DISPLAY_WIDGET_LISTENER(widget_peripheral_battery, struct peripheral_battery_state,
+			    peripheral_battery_update_cb, peripheral_battery_get_state)
+ZMK_SUBSCRIPTION(widget_peripheral_battery, zmk_peripheral_battery_state_changed);
+#endif
+
 static void set_output_status(struct zmk_widget_status *widget,
 			      const struct output_status_state *state) {
 	widget->state.selected_endpoint = state->selected_endpoint;
 	widget->state.active_profile_index = state->active_profile_index;
 	widget->state.active_profile_connected = state->active_profile_connected;
 	widget->state.active_profile_bonded = state->active_profile_bonded;
-	draw_top(widget->obj, widget->cbuf, &widget->state);
+	redraw(widget);
 }
 
 static void output_status_update_cb(struct output_status_state state) {
@@ -159,45 +191,39 @@ ZMK_SUBSCRIPTION(widget_output_status, zmk_usb_conn_state_changed);
 ZMK_SUBSCRIPTION(widget_output_status, zmk_ble_active_profile_changed);
 #endif
 
-static void set_layer_status(struct zmk_widget_status *widget, struct layer_status_state state) {
-	widget->state.layer_index = state.index;
-	widget->state.layer_label = state.label;
-	draw_bottom(widget->obj, widget->cbuf2, &widget->state);
-}
-
-static void layer_status_update_cb(struct layer_status_state state) {
-	struct zmk_widget_status *widget;
-	SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_layer_status(widget, state); }
-}
-
-static struct layer_status_state layer_status_get_state(const zmk_event_t *eh) {
-	zmk_keymap_layer_index_t index = zmk_keymap_highest_layer_active();
-	return (struct layer_status_state){
-		.index = index,
-		.label = zmk_keymap_layer_name(zmk_keymap_layer_index_to_id(index)),
-	};
-}
-
-ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_status, struct layer_status_state, layer_status_update_cb,
-			    layer_status_get_state)
-ZMK_SUBSCRIPTION(widget_layer_status, zmk_layer_state_changed);
-
 int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
 	widget->obj = lv_obj_create(parent);
 	lv_obj_set_size(widget->obj, 128, 64);
 
-	lv_obj_t *top = lv_canvas_create(widget->obj);
-	lv_obj_align(top, LV_ALIGN_TOP_LEFT, 0, 0);
-	lv_canvas_set_buffer(top, widget->cbuf, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+	lv_obj_t *main = lv_canvas_create(widget->obj);
+	lv_obj_align(main, LV_ALIGN_TOP_LEFT, 0, 0);
+	lv_canvas_set_buffer(main, widget->cbuf, 128, 64, LV_IMG_CF_TRUE_COLOR);
 
-	lv_obj_t *bottom = lv_canvas_create(widget->obj);
-	lv_obj_align(bottom, LV_ALIGN_TOP_LEFT, 64, 0);
-	lv_canvas_set_buffer(bottom, widget->cbuf2, CANVAS_SIZE, CANVAS_SIZE, LV_IMG_CF_TRUE_COLOR);
+	widget->profile_canvas = lv_canvas_create(widget->obj);
+	/* Sit fully inside the blue region below the yellow band. */
+	lv_obj_align(widget->profile_canvas, LV_ALIGN_TOP_LEFT, 40, 16);
+	lv_canvas_set_buffer(widget->profile_canvas, widget->profile_buf, PROFILE_CANVAS,
+			     PROFILE_CANVAS, LV_IMG_CF_TRUE_COLOR);
+
+	widget->state.right_known = false;
+	widget->state.battery_right = 0;
+
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+	uint8_t level = 0;
+	if (zmk_split_central_get_peripheral_battery_level(0, &level) == 0) {
+		widget->state.battery_right = level;
+		widget->state.right_known = true;
+	}
+#endif
 
 	sys_slist_append(&widgets, &widget->node);
 	widget_battery_status_init();
 	widget_output_status_init();
-	widget_layer_status_init();
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+	widget_peripheral_battery_init();
+#endif
+
+	redraw(widget);
 	return 0;
 }
 

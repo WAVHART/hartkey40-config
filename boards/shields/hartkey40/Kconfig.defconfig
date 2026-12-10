@@ -50,8 +50,7 @@ config HARTKEY40_ROTATED_DISPLAY
 	default y
 	select LV_USE_CANVAS
 	select LV_USE_IMG
-	select LV_FONT_MONTSERRAT_14
-	select LV_FONT_MONTSERRAT_16
+	select LV_FONT_MONTSERRAT_28
 	select LV_FONT_UNSCII_8
 
 choice ZMK_DISPLAY_STATUS_SCREEN
@@ -60,5 +59,9 @@ endchoice
 
 config LV_Z_MEM_POOL_SIZE
 	default 4096 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+
+# Pull the right-half SoC over BLE so the yellow margin can show both batteries.
+config ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING
+	default y
 
 endif
