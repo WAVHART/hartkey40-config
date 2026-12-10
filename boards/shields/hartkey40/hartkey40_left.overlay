@@ -17,14 +17,13 @@
         compatible = "solomon,ssd1306fb";
         reg = <0x3c>;
         width = <128>;
-        height = <32>;          // For 0.96" 128x64 OLED: change to <64>
+        height = <64>;
         segment-offset = <0>;
         page-offset = <0>;
         display-offset = <0>;
-        multiplex-ratio = <31>; // For 0.96" 128x64 OLED: change to <63>
+        multiplex-ratio = <63>;
         segment-remap;
         com-invdir;
-        com-sequential;         // For 0.96" 128x64 OLED: DELETE this line
         prechargep = <0x22>;
     };
 };
