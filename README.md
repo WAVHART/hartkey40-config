@@ -98,16 +98,9 @@ Artifacts:
 | Right / peripheral | `nice_nano_v2` | `hartkey40_right` |
 | Settings reset | `nice_nano_v2` | `settings_reset` |
 
-## Display orientation
+## Display
 
-The left OLED stays a native **128×64** SSD1306 panel (Elegoo yellow/blue). Because SSD1306 only supports 0°/180° in hardware, the portrait mount is handled in software (`HARTKEY40_ROTATED_DISPLAY`):
-
-- **Yellow margin (left):** left + right battery bars (`CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING`)
-- **Blue section:** active BLE profile only (`P1` …) — no layer name
-
-`com-invdir` maps the physical yellow band to the high-y end of the framebuffer; the status screen draws batteries there so they land in the yellow margin after the portrait mount. Profile text is canvas-rotated 90° clockwise so it reads upright when the yellow band is on the left.
-
-Flash the **left** UF2 from the latest green Actions run (after `settings_reset` if the screen looks unchanged). If batteries land in the blue area instead, say so and we will flip the yellow-band y origin.
+The left half uses the stock ZMK OLED status screen on the Elegoo **128×64** SSD1306 (inverted, `segment-remap` + `com-invdir`). No custom rotation — landscape panel orientation as wired.
 
 ## ZMK Studio
 
