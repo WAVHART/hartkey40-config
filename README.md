@@ -94,9 +94,19 @@ Artifacts:
 
 | Artifact | Board | Shield |
 | --- | --- | --- |
-| Left / central | `nice_nano_v2` | `hartkey40_left` (+ `zmk-usb-logging` snippet while debugging) |
+| Left / central | `nice_nano_v2` | `hartkey40_left` (+ `studio-rpc-usb-uart`, `CONFIG_ZMK_STUDIO=y`) |
 | Right / peripheral | `nice_nano_v2` | `hartkey40_right` |
 | Settings reset | `nice_nano_v2` | `settings_reset` |
+
+## ZMK Studio
+
+Studio is enabled on the **left / central** half only.
+
+1. Flash `settings_reset`, then `hartkey40_left` (and `hartkey40_right` when wired).
+2. Open [zmk.studio](https://zmk.studio/) over **USB** (Chrome/Edge) or the native app.
+3. When Studio asks to unlock, hold **Nav/BT** (`mo 1`) and press the inner right thumb (`&studio_unlock` on that layer).
+
+Reserved empty layers (`extra1`–`extra4`) are available for Studio to populate. After you start editing in Studio, further `.keymap` file changes will not apply unless you use **Restore Stock Settings** in the Studio UI.
 
 ### Local build (optional)
 
