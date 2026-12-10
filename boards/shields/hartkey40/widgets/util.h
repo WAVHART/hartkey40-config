@@ -2,6 +2,7 @@
 
 #include <lvgl.h>
 #include <zmk/endpoints.h>
+#include <zmk/keymap.h>
 
 #define CANVAS_SIZE 64
 
