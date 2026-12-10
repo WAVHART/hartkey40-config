@@ -103,11 +103,11 @@ Artifacts:
 The left OLED stays a native **128×64** SSD1306 panel (Elegoo yellow/blue). Because SSD1306 only supports 0°/180° in hardware, the portrait mount is handled in software (`HARTKEY40_ROTATED_DISPLAY`):
 
 - **Yellow margin (left):** left + right battery bars (`CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING`)
-- **Blue section:** active BLE profile only (`P1` …)
+- **Blue section:** active BLE profile only (`P1` …) — no layer name
 
-Profile text is canvas-rotated 90° clockwise so it reads upright when the yellow band is on the left.
+`com-invdir` maps the physical yellow band to the high-y end of the framebuffer; the status screen draws batteries there so they land in the yellow margin after the portrait mount. Profile text is canvas-rotated 90° clockwise so it reads upright when the yellow band is on the left.
 
-If the text ends up mirrored or 180° off after you flash, say which way the yellow band faces and we can flip `segment-remap` / `com-invdir` or the rotation angle.
+Flash the **left** UF2 from the latest green Actions run (after `settings_reset` if the screen looks unchanged). If batteries land in the blue area instead, say so and we will flip the yellow-band y origin.
 
 ## ZMK Studio
 

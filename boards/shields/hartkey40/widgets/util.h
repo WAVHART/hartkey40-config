@@ -5,8 +5,11 @@
 
 #define CANVAS_SIZE 64
 
-/* Elegoo yellow band is ~16px of the native 64px height. */
+/* Elegoo yellow/blue: ~16px yellow band on the physical top of the glass.
+ * hartkey40_left.overlay sets com-invdir, so that physical top is the
+ * HIGH end of the framebuffer (y = 64-16 .. 63), not y = 0. */
 #define YELLOW_H 16
+#define YELLOW_Y (64 - YELLOW_H)
 
 #define LVGL_BACKGROUND                                                                            \
 	IS_ENABLED(CONFIG_ZMK_DISPLAY_INVERT) ? lv_color_black() : lv_color_white()

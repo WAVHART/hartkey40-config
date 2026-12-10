@@ -38,42 +38,61 @@ struct output_status_state {
 };
 
 /*
- * Native panel is 128x64 with the Elegoo yellow band at y=0..15 (top).
- * Mounted portrait with yellow on the LEFT, so:
- *   - yellow band (y=0..15)  -> visual left margin  -> both batteries
- *   - blue area   (y=16..63) -> visual right block  -> profile only
+ * Native panel is 128x64. With com-invdir, the Elegoo yellow band (physical
+ * top of the glass) is framebuffer y = YELLOW_Y .. 63.
  *
- * Along the yellow strip after mount: native x=127 is visual top, x=0 is bottom.
+ * Mounted portrait with yellow on the LEFT:
+ *   - yellow band -> visual left margin -> both batteries
+ *   - blue area   -> visual right block -> profile only
+ *
+ * Along the yellow strip after mount: native x=127 is visual top, x=0 bottom.
  */
 static void draw_yellow_batteries(lv_obj_t *canvas, const struct status_state *state) {
 	lv_draw_rect_dsc_t bg;
 	init_rect_dsc(&bg, LVGL_BACKGROUND);
-	lv_canvas_draw_rect(canvas, 0, 0, 128, YELLOW_H, &bg);
+	lv_canvas_draw_rect(canvas, 0, YELLOW_Y, 128, YELLOW_H, &bg);
 
-	/* Central / left half battery near visual top of the yellow strip. */
-	draw_battery_bar(canvas, 78, 3, 46, 10, state->battery_left, state->charging_left);
+	const lv_coord_t bar_h = YELLOW_H - 4;
+	const lv_coord_t bar_y = YELLOW_Y + 2;
+	const lv_coord_t bar_w = 52;
 
-	/* Peripheral / right half battery near visual bottom of the yellow strip. */
+	/* Central / left half near visual top of the yellow strip (high native x). */
+	draw_battery_bar(canvas, 72, bar_y, bar_w, bar_h, state->battery_left,
+			 state->charging_left);
+
+	/* Peripheral / right half near visual bottom (low native x). */
 	uint8_t right_level = state->right_known ? state->battery_right : 0;
-	draw_battery_bar(canvas, 4, 3, 46, 10, right_level, false);
+	draw_battery_bar(canvas, 4, bar_y, bar_w, bar_h, right_level, false);
 }
 
-static void draw_profile(struct zmk_widget_status *widget, const struct status_state *state) {
-	lv_obj_t *canvas = widget->profile_canvas;
+static void draw_profile(struct zmk_widget_status *widget, lv_obj_t *canvas) {
+	const struct status_state *state = &widget->state;
+	lv_obj_t *scratch = widget->scratch;
 
 	lv_draw_rect_dsc_t bg;
 	init_rect_dsc(&bg, LVGL_BACKGROUND);
-	lv_canvas_draw_rect(canvas, 0, 0, PROFILE_CANVAS, PROFILE_CANVAS, &bg);
+	lv_canvas_draw_rect(scratch, 0, 0, PROFILE_CANVAS, PROFILE_CANVAS, &bg);
 
 	lv_draw_label_dsc_t label;
 	init_label_dsc(&label, LVGL_FOREGROUND, &lv_font_montserrat_28, LV_TEXT_ALIGN_CENTER);
 
 	char text[4] = {};
 	snprintf(text, sizeof(text), "P%d", state->active_profile_index + 1);
-	lv_canvas_draw_text(canvas, 0, 8, PROFILE_CANVAS, &label, text);
+	lv_canvas_draw_text(scratch, 0, 8, PROFILE_CANVAS, &label, text);
 
 	/* Rotate so profile reads upright when yellow band is on the left. */
-	rotate_canvas_90_cw(canvas, widget->profile_buf, PROFILE_CANVAS);
+	rotate_canvas_90_cw(scratch, widget->profile_buf, PROFILE_CANVAS);
+
+	lv_img_dsc_t img;
+	img.data = (void *)widget->profile_buf;
+	img.header.cf = LV_IMG_CF_TRUE_COLOR;
+	img.header.w = PROFILE_CANVAS;
+	img.header.h = PROFILE_CANVAS;
+
+	/* Blue region is y = 0 .. YELLOW_Y-1 with com-invdir. */
+	const lv_coord_t dest_x = (128 - PROFILE_CANVAS) / 2;
+	const lv_coord_t dest_y = (YELLOW_Y - PROFILE_CANVAS) / 2;
+	lv_canvas_draw_img(canvas, dest_x, dest_y, &img, NULL);
 }
 
 static void redraw(struct zmk_widget_status *widget) {
@@ -84,7 +103,7 @@ static void redraw(struct zmk_widget_status *widget) {
 	lv_canvas_draw_rect(canvas, 0, 0, 128, 64, &bg);
 
 	draw_yellow_batteries(canvas, &widget->state);
-	draw_profile(widget, &widget->state);
+	draw_profile(widget, canvas);
 }
 
 static void set_battery_status(struct zmk_widget_status *widget,
@@ -199,11 +218,11 @@ int zmk_widget_status_init(struct zmk_widget_status *widget, lv_obj_t *parent) {
 	lv_obj_align(main, LV_ALIGN_TOP_LEFT, 0, 0);
 	lv_canvas_set_buffer(main, widget->cbuf, 128, 64, LV_IMG_CF_TRUE_COLOR);
 
-	widget->profile_canvas = lv_canvas_create(widget->obj);
-	/* Sit fully inside the blue region below the yellow band. */
-	lv_obj_align(widget->profile_canvas, LV_ALIGN_TOP_LEFT, 40, 16);
-	lv_canvas_set_buffer(widget->profile_canvas, widget->profile_buf, PROFILE_CANVAS,
-			     PROFILE_CANVAS, LV_IMG_CF_TRUE_COLOR);
+	/* Hidden scratch canvas used only to rotate the profile glyph. */
+	widget->scratch = lv_canvas_create(widget->obj);
+	lv_obj_add_flag(widget->scratch, LV_OBJ_FLAG_HIDDEN);
+	lv_canvas_set_buffer(widget->scratch, widget->profile_buf, PROFILE_CANVAS, PROFILE_CANVAS,
+			     LV_IMG_CF_TRUE_COLOR);
 
 	widget->state.right_known = false;
 	widget->state.battery_right = 0;

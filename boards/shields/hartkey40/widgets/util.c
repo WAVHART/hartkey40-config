@@ -27,6 +27,7 @@ void init_label_dsc(lv_draw_label_dsc_t *label_dsc, lv_color_t color, const lv_f
 void init_rect_dsc(lv_draw_rect_dsc_t *rect_dsc, lv_color_t bg_color) {
 	lv_draw_rect_dsc_init(rect_dsc);
 	rect_dsc->bg_color = bg_color;
+	rect_dsc->bg_opa = LV_OPA_COVER;
 }
 
 void draw_battery_bar(lv_obj_t *canvas, lv_coord_t x, lv_coord_t y, lv_coord_t w, lv_coord_t h,
@@ -54,8 +55,9 @@ void draw_battery_bar(lv_obj_t *canvas, lv_coord_t x, lv_coord_t y, lv_coord_t w
 	lv_canvas_draw_rect(canvas, x + w - 2, y + 2, 2, h - 4, &fg);
 
 	if (charging) {
+		/* Keep the charge mark inside the bar so it stays in the yellow band. */
 		lv_draw_label_dsc_t label;
 		init_label_dsc(&label, LVGL_FOREGROUND, &lv_font_unscii_8, LV_TEXT_ALIGN_CENTER);
-		lv_canvas_draw_text(canvas, x, y - 1, w, &label, "+");
+		lv_canvas_draw_text(canvas, x, y + (h / 2) - 4, w - 2, &label, "+");
 	}
 }
