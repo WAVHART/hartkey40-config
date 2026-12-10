@@ -41,3 +41,24 @@ endchoice
 endif # LVGL
 
 endif
+
+# Portrait OLED mount: rotate the status UI 90° clockwise onto the 128x64 panel.
+if SHIELD_HARTKEY40_LEFT && ZMK_DISPLAY
+
+config HARTKEY40_ROTATED_DISPLAY
+	bool
+	default y
+	select LV_USE_CANVAS
+	select LV_USE_IMG
+	select LV_FONT_MONTSERRAT_14
+	select LV_FONT_MONTSERRAT_16
+	select LV_FONT_UNSCII_8
+
+choice ZMK_DISPLAY_STATUS_SCREEN
+	default ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+endchoice
+
+config LV_Z_MEM_POOL_SIZE
+	default 4096 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+
+endif

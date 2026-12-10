@@ -98,6 +98,12 @@ Artifacts:
 | Right / peripheral | `nice_nano_v2` | `hartkey40_right` |
 | Settings reset | `nice_nano_v2` | `settings_reset` |
 
+## Display orientation
+
+The left OLED stays a native **128×64** SSD1306 panel. Because SSD1306 only supports 0°/180° in hardware, a **90° clockwise** portrait mount is handled in software via a custom status screen (`HARTKEY40_ROTATED_DISPLAY`) that canvas-rotates the UI the same way nice!view does.
+
+If the text ends up mirrored or 180° off after you flash, say which way the yellow band faces and we can flip `segment-remap` / `com-invdir` or the rotation angle.
+
 ## ZMK Studio
 
 Studio is enabled on the **left / central** half only.

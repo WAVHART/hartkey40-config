@@ -10,7 +10,8 @@
         ;
 };
 
-/* Elegoo 0.96" 128x64 SSD1306 @ 0x3c on &pro_micro_i2c (SDA 017 / SCL 020) */
+/* Elegoo 0.96" 128x64 SSD1306 @ 0x3c on &pro_micro_i2c (SDA 017 / SCL 020).
+ * Status UI is software-rotated 90° CW (custom_status_screen) for portrait mount. */
 &pro_micro_i2c {
     status = "okay";
     clock-frequency = <100000>;
