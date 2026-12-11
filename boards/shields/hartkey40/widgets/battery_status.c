@@ -17,7 +17,8 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include "battery_status.h"
 
-static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
+static sys_slist_t battery_widgets = SYS_SLIST_STATIC_INIT(&battery_widgets);
+static sys_slist_t link_widgets = SYS_SLIST_STATIC_INIT(&link_widgets);
 
 struct battery_state {
 	uint8_t left;
@@ -26,33 +27,48 @@ struct battery_state {
 	bool right_connected;
 };
 
-static void draw(lv_obj_t *cont, struct battery_state state) {
-	lv_obj_t *left = lv_obj_get_child(cont, 0);
-	lv_obj_t *right = lv_obj_get_child(cont, 1);
-	lv_obj_t *link = lv_obj_get_child(cont, 2);
+static void style_transparent(lv_obj_t *obj) {
+	lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSPARENT, LV_PART_MAIN);
+	lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
+	lv_obj_set_style_pad_all(obj, 0, LV_PART_MAIN);
+}
 
-	char text[12] = {};
+static void draw_battery(lv_obj_t *label, struct battery_state state) {
+	char text[28] = {};
 
 	if (state.left_charging) {
 		snprintf(text, sizeof(text), "L " LV_SYMBOL_CHARGE "%u%%", state.left);
 	} else {
 		snprintf(text, sizeof(text), "L %u%%", state.left);
 	}
-	lv_label_set_text(left, text);
 
 	if (state.right_connected) {
-		snprintf(text, sizeof(text), "R %u%%", state.right);
-		lv_label_set_text(right, text);
-		lv_label_set_text(link, LV_SYMBOL_WIFI " " LV_SYMBOL_OK);
+		char right[12] = {};
+		snprintf(right, sizeof(right), "  R %u%%", state.right);
+		strncat(text, right, sizeof(text) - strlen(text) - 1);
 	} else {
-		lv_label_set_text(right, "R --");
-		lv_label_set_text(link, LV_SYMBOL_WIFI " " LV_SYMBOL_CLOSE);
+		strncat(text, "  R --", sizeof(text) - strlen(text) - 1);
+	}
+
+	lv_label_set_text(label, text);
+}
+
+static void draw_link(lv_obj_t *label, struct battery_state state) {
+	if (state.right_connected) {
+		lv_label_set_text(label, LV_SYMBOL_WIFI " " LV_SYMBOL_OK);
+	} else {
+		lv_label_set_text(label, LV_SYMBOL_WIFI " " LV_SYMBOL_CLOSE);
 	}
 }
 
 static void update_cb(struct battery_state state) {
-	struct zmk_widget_hartkey_battery_status *widget;
-	SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { draw(widget->obj, state); }
+	struct zmk_widget_hartkey_battery_status *battery;
+	struct zmk_widget_hartkey_link_status *link;
+
+	SYS_SLIST_FOR_EACH_CONTAINER(&battery_widgets, battery, node) {
+		draw_battery(battery->obj, state);
+	}
+	SYS_SLIST_FOR_EACH_CONTAINER(&link_widgets, link, node) { draw_link(link->obj, state); }
 }
 
 static struct battery_state state_from_events(void) {
@@ -116,7 +132,6 @@ struct right_battery_event_state {
 
 static void right_battery_update_cb(struct right_battery_event_state right) {
 	struct battery_state state = state_from_events();
-	/* Disconnect path reports level 0; treat that as unlinked. */
 	state.right = right.level;
 	state.right_connected = right.connected;
 	update_cb(state);
@@ -143,32 +158,46 @@ ZMK_DISPLAY_WIDGET_LISTENER(widget_right_battery, struct right_battery_event_sta
 ZMK_SUBSCRIPTION(widget_right_battery, zmk_peripheral_battery_state_changed);
 #endif
 
-int zmk_widget_hartkey_battery_status_init(struct zmk_widget_hartkey_battery_status *widget,
-					   lv_obj_t *parent) {
-	widget->obj = lv_obj_create(parent);
-	lv_obj_set_size(widget->obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+static bool listeners_started;
 
-	lv_obj_t *left = lv_label_create(widget->obj);
-	lv_obj_align(left, LV_ALIGN_TOP_LEFT, 0, 0);
-
-	lv_obj_t *right = lv_label_create(widget->obj);
-	lv_obj_align(right, LV_ALIGN_TOP_LEFT, 0, 16);
-
-	lv_obj_t *link = lv_label_create(widget->obj);
-	lv_obj_align(link, LV_ALIGN_TOP_LEFT, 0, 32);
-
-	sys_slist_append(&widgets, &widget->node);
-
+static void ensure_listeners(void) {
+	if (listeners_started) {
+		return;
+	}
+	listeners_started = true;
 	widget_left_battery_init();
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
 	widget_right_battery_init();
 #endif
+}
 
-	draw(widget->obj, state_from_events());
+int zmk_widget_hartkey_battery_status_init(struct zmk_widget_hartkey_battery_status *widget,
+					   lv_obj_t *parent) {
+	widget->obj = lv_label_create(parent);
+	style_transparent(widget->obj);
+
+	sys_slist_append(&battery_widgets, &widget->node);
+	ensure_listeners();
+	draw_battery(widget->obj, state_from_events());
 	return 0;
 }
 
 lv_obj_t *
 zmk_widget_hartkey_battery_status_obj(struct zmk_widget_hartkey_battery_status *widget) {
+	return widget->obj;
+}
+
+int zmk_widget_hartkey_link_status_init(struct zmk_widget_hartkey_link_status *widget,
+					lv_obj_t *parent) {
+	widget->obj = lv_label_create(parent);
+	style_transparent(widget->obj);
+
+	sys_slist_append(&link_widgets, &widget->node);
+	ensure_listeners();
+	draw_link(widget->obj, state_from_events());
+	return 0;
+}
+
+lv_obj_t *zmk_widget_hartkey_link_status_obj(struct zmk_widget_hartkey_link_status *widget) {
 	return widget->obj;
 }

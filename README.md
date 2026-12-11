@@ -100,11 +100,10 @@ Artifacts:
 
 ## Display
 
-The left half uses a **landscape** custom status screen on the Elegoo **128×64** SSD1306 (inverted, `segment-remap` + `com-invdir`) — no software rotation:
+The left half uses a **landscape** custom status screen on the Elegoo **128×64** dual-color SSD1306 (`segment-remap` + `com-invdir`, `CONFIG_ZMK_DISPLAY_INVERT` for lit glyphs on a dark background):
 
-- **Top-left:** host USB / BT profile (stock output widget)
-- **Top-right:** left battery (`L`), right battery (`R`), and right-half link (`Wi‑Fi` OK / close)
-- **Bottom-left:** active layer
+- **Yellow band (top ~16px):** host USB / BT connectivity (left) and right-half link (`Wi‑Fi` OK / close, right)
+- **Blue band:** left/right battery (`L` / `R`) and active layer / profile (bottom)
 
 Right battery / link require the halves to be bonded; the left fetches peripheral SoC over BLE (`CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING`).
 
@@ -114,7 +113,7 @@ Studio is enabled on the **left / central** half only.
 
 1. Flash `settings_reset`, then `hartkey40_left` (and `hartkey40_right` when wired).
 2. Open [zmk.studio](https://zmk.studio/) over **USB** (Chrome/Edge) or the native app.
-3. When Studio asks to unlock, hold **Nav/BT** (`mo 1`) and press the inner right thumb (`&studio_unlock` on that layer).
+3. When Studio asks to unlock, on the **left** half hold **Nav/BT** (`mo 1`, middle left thumb) and tap the **inner left thumb** (Shift position — `&studio_unlock` on that layer).
 
 Reserved empty layers (`extra1`–`extra4`) are available for Studio to populate. After you start editing in Studio, further `.keymap` file changes will not apply unless you use **Restore Stock Settings** in the Studio UI.
 
