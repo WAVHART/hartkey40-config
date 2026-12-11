@@ -28,7 +28,7 @@ struct battery_state {
 };
 
 static void style_transparent(lv_obj_t *obj) {
-	lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSPARENT, LV_PART_MAIN);
+	lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSP, LV_PART_MAIN);
 	lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
 	lv_obj_set_style_pad_all(obj, 0, LV_PART_MAIN);
 }
