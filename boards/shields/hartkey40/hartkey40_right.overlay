@@ -13,17 +13,3 @@
         , <&pro_micro 20 GPIO_ACTIVE_HIGH> // 029 (Col 4 - outermost)
         ;
 };
-
-/ {
-    aliases {
-        indicator-led = &status_led;
-    };
-
-    status_leds {
-        compatible = "gpio-leds";
-        status_led: status_led {
-            gpios = <&pro_micro 1 GPIO_ACTIVE_HIGH>; // 006 (external LED + resistor to GND)
-            label = "Status LED";
-        };
-    };
-};

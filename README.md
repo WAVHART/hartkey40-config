@@ -14,7 +14,7 @@ ZMK user config for **HartKey40**, a handwired 40-key wireless split keyboard.
 | Half | Role | Extras | Power |
 | --- | --- | --- | --- |
 | Left | Central | Elegoo 0.96" 128×64 SSD1306 OLED @ `0x3c` | 3.7 V 500 mAh LiPo → `B-`, SPDT on `B+`; reset across `RST`/`GND` |
-| Right | Peripheral | External status LED on pad `006` via series resistor to `GND` | Same LiPo / SPDT / reset scheme |
+| Right | Peripheral | — | Same LiPo / SPDT / reset scheme |
 
 ### SuperMini clone quirks
 
@@ -34,12 +34,12 @@ I2C uses `&pro_micro_i2c` (`P0.17` / `P0.20`).
 
 ### Left edge (top → bottom)
 
-| Pad | Nexus | Left (central + OLED) | Right (peripheral + LED) |
+| Pad | Nexus | Left (central + OLED) | Right (peripheral) |
 | --- | --- | --- | --- |
 | `B-` | — | LiPo − | LiPo − |
-| `006` | `&pro_micro 1` | Free | Status LED (+) via resistor |
+| `006` | `&pro_micro 1` | Free | Free |
 | `008` | `&pro_micro 0` | Free | Free |
-| `GND` | — | OLED GND | Status LED (−) |
+| `GND` | — | OLED GND | Spare |
 | `GND` | — | Spare | Spare |
 | `017` | `&pro_micro 2` | OLED SDA | Free |
 | `020` | `&pro_micro 3` | OLED SCL | Free |
@@ -52,7 +52,7 @@ I2C uses `&pro_micro_i2c` (`P0.17` / `P0.20`).
 
 ### Right edge (top → bottom)
 
-| Pad | Nexus | Left (central + OLED) | Right (peripheral + LED) |
+| Pad | Nexus | Left (central + OLED) | Right (peripheral) |
 | --- | --- | --- | --- |
 | `B+` | — | LiPo + via SPDT | LiPo + via SPDT |
 | `RAW` | — | Leave empty | Leave empty |
@@ -118,7 +118,7 @@ Reserved empty layers (`extra1`–`extra4`) are available for Studio to populate
 west init -l config
 west update
 west build -d build/left  -b nice_nano_v2 -- -DSHIELD=hartkey40_left  -DZMK_EXTRA_MODULES=$PWD
-west build -d build/right -b nice_nano_v2 -- -DSHIELD=hartkey40_right -DZMK_EXTRA_MODULES="$PWD;$PWD/../zmk-poor-mans-led-indicator"
+west build -d build/right -b nice_nano_v2 -- -DSHIELD=hartkey40_right -DZMK_EXTRA_MODULES=$PWD
 ```
 
 Flash the resulting `zephyr/zmk.uf2` by double-tapping reset and copying onto the USB mass-storage drive.
@@ -131,4 +131,3 @@ config/                     # keymap, per-half .conf, west.yml
 build.yaml                  # CI matrix
 ```
 
-Right-half status LED uses [`BlueDrink9/zmk-poor-mans-led-indicator`](https://github.com/BlueDrink9/zmk-poor-mans-led-indicator) (`indicator-led` alias → `&pro_micro 1` / pad `006`).

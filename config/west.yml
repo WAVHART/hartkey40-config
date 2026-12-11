@@ -2,15 +2,10 @@ manifest:
   remotes:
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
-    - name: BlueDrink9
-      url-base: https://github.com/BlueDrink9
   projects:
     - name: zmk
       remote: zmkfirmware
       revision: v0.3
       import: app/west.yml
-    - name: zmk-poor-mans-led-indicator
-      remote: BlueDrink9
-      revision: main
   self:
     path: config
