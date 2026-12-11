@@ -26,6 +26,8 @@
         multiplex-ratio = <63>;
         segment-remap;
         com-invdir;
+        /* Flip ON/OFF pixels so glyphs are lit on a dark background */
+        inversion-on;
         prechargep = <0xf1>;
     };
 };

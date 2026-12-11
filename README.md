@@ -100,7 +100,7 @@ Artifacts:
 
 ## Display
 
-The left half uses a **landscape** custom status screen on the Elegoo **128×64** dual-color SSD1306 (`segment-remap` + `com-invdir`, `CONFIG_ZMK_DISPLAY_INVERT` for lit glyphs on a dark background):
+The left half uses a **landscape** custom status screen on the Elegoo **128×64** dual-color SSD1306 (`segment-remap`, `com-invdir`, `inversion-on`, plus `CONFIG_ZMK_DISPLAY_INVERT` for lit glyphs on a dark background):
 
 - **Yellow band (top ~16px):** host USB / BT connectivity (left) and right-half link (`Wi‑Fi` OK / close, right)
 - **Blue band:** left/right battery (`L` / `R`) and active layer / profile (bottom)
@@ -113,9 +113,11 @@ Studio is enabled on the **left / central** half only.
 
 1. Flash `settings_reset`, then `hartkey40_left` (and `hartkey40_right` when wired).
 2. Open [zmk.studio](https://zmk.studio/) over **USB** (Chrome/Edge) or the native app.
-3. When Studio asks to unlock, on the **left** half hold **Nav/BT** (`mo 1`, middle left thumb) and tap the **inner left thumb** (Shift position — `&studio_unlock` on that layer).
+3. When Studio asks to unlock, on the **left** half hold **Nav/BT** (`mo 1`, middle left thumb) and tap the **Shift** thumb (`&studio_unlock`). The same unlock binding is also on the Nav/BT Esc key and on Plain-layer Shift.
 
-Reserved empty layers (`extra1`–`extra4`) are available for Studio to populate. After you start editing in Studio, further `.keymap` file changes will not apply unless you use **Restore Stock Settings** in the Studio UI.
+If Studio no longer unlocks (keymap saved without `&studio_unlock`), flash **`settings_reset`** then **`hartkey40_left`** again — that clears Studio’s stored keymap and restores the unlock keys from firmware.
+
+Reserved empty layers (`extra1`–`extra4`) are available for Studio to populate. After you start editing in Studio, further `.keymap` file changes will not apply unless you use **Restore Stock Settings** in the Studio UI or flash `settings_reset`.
 
 ### Local build (optional)
 
