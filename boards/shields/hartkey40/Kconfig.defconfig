@@ -42,10 +42,29 @@ endif # LVGL
 
 endif
 
-# Fetch peripheral SoC over BLE (available to the stock status widgets).
+# Custom landscape status screen: host output + layer + L/R batteries + right link.
 if SHIELD_HARTKEY40_LEFT && ZMK_DISPLAY
 
 config ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING
 	default y
+
+choice ZMK_DISPLAY_STATUS_SCREEN
+	default ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+endchoice
+
+config ZMK_WIDGET_LAYER_STATUS
+	default y
+
+config ZMK_WIDGET_OUTPUT_STATUS
+	default y
+
+config LV_Z_MEM_POOL_SIZE
+	default 4096 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+
+config LV_FONT_MONTSERRAT_16
+	default y if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+
+config LV_FONT_MONTSERRAT_12
+	default y if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
 
 endif

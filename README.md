@@ -100,7 +100,13 @@ Artifacts:
 
 ## Display
 
-The left half uses the stock ZMK OLED status screen on the Elegoo **128×64** SSD1306 (inverted, `segment-remap` + `com-invdir`). No custom rotation — landscape panel orientation as wired.
+The left half uses a **landscape** custom status screen on the Elegoo **128×64** SSD1306 (inverted, `segment-remap` + `com-invdir`) — no software rotation:
+
+- **Top-left:** host USB / BT profile (stock output widget)
+- **Top-right:** left battery (`L`), right battery (`R`), and right-half link (`Wi‑Fi` OK / close)
+- **Bottom-left:** active layer
+
+Right battery / link require the halves to be bonded; the left fetches peripheral SoC over BLE (`CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING`).
 
 ## ZMK Studio
 

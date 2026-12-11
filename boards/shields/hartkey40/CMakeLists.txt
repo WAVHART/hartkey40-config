@@ -1,0 +1,6 @@
+if(CONFIG_ZMK_DISPLAY AND CONFIG_SHIELD_HARTKEY40_LEFT AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
+  zephyr_library_include_directories(${APPLICATION_SOURCE_DIR}/include)
+  zephyr_library_include_directories(${CMAKE_CURRENT_LIST_DIR}/widgets)
+  zephyr_library_sources(custom_status_screen.c)
+  zephyr_library_sources(widgets/battery_status.c)
+endif()
