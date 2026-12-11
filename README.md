@@ -74,7 +74,7 @@ Underside pads `P1.01`, `P1.02`, `P1.07` are unused.
 
 Each half is a **3×5** main grid plus inner-aligned lower rows (**1×2** on Row 3, **1×3** on Row 4) = 20 keys / half.
 
-Right-half columns are mirrored in hardware and remapped with `col-offset = <5>` so the shared keymap stays left-to-right QWERTY.
+Right-half columns are mirrored in hardware and remapped with `col-offset = <5>` so the shared keymap stays left-to-right **Colemak**.
 
 ```
 Row0  Q W E R T    Y U I O P
@@ -107,13 +107,20 @@ The left half uses a **landscape** custom status screen on the Elegoo **128×64*
 
 Right battery / link require the halves to be bonded; the left fetches peripheral SoC over BLE (`CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING`).
 
+## Keymap
+
+Default base layer is **Colemak** with home-row mods on **R** `LOPT`, **S** `LGUI`, **E** `RGUI`, **I** `ROPT`.
+
+Upper thumbs (L→R): `Shift` · `Tab` · `Nav/BT` (`mo 1`) · `Space`  
+Lower thumbs (L→R): `Esc` · `Ctrl` · `Caps Word` · `Backspace` · `Enter` · `Delete`
+
 ## ZMK Studio
 
 Studio is enabled on the **left / central** half only.
 
 1. Flash `settings_reset`, then `hartkey40_left` (and `hartkey40_right` when wired).
 2. Open [zmk.studio](https://zmk.studio/) over **USB** (Chrome/Edge) or the native app.
-3. When Studio asks to unlock, on the **left** half hold **Nav/BT** (`mo 1`, middle left thumb) and tap the **Shift** thumb (`&studio_unlock`). The same unlock binding is also on the Nav/BT Esc key and on Plain-layer Shift.
+3. When Studio asks to unlock, hold **Nav/BT** (`mo 1`, upper-right inner thumb) and tap **Shift** (upper-left outer thumb — `&studio_unlock` on that layer). Unlock is also on the lower-left caps-word thumb on Nav/BT and Plain.
 
 If Studio no longer unlocks (keymap saved without `&studio_unlock`), flash **`settings_reset`** then **`hartkey40_left`** again — that clears Studio’s stored keymap and restores the unlock keys from firmware.
 
