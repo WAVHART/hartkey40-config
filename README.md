@@ -100,7 +100,7 @@ Artifacts:
 
 ## Display
 
-The left half uses a **landscape** custom status screen on the Elegoo **128×64** dual-color SSD1306 (`segment-remap`, `com-invdir`, `inversion-on`, plus `CONFIG_ZMK_DISPLAY_INVERT` for lit glyphs on a dark background):
+The left half uses a **landscape** custom status screen on the Elegoo **128×64** dual-color SSD1306 (`segment-remap`, `com-invdir`, `inversion-on`, plus `CONFIG_ZMK_DISPLAY_INVERT` for lit glyphs on a dark background). Montserrat 16/12 is the LVGL default so host/link/battery **symbols** (LVGL Font Awesome, not a desktop Nerd Font) render correctly:
 
 - **Yellow band (top ~16px):** host USB / BT connectivity (left) and right-half link (`Wi‑Fi` OK / close, right)
 - **Blue band:** left/right battery (`L` / `R`) and active layer / profile (bottom)

@@ -61,10 +61,20 @@ config ZMK_WIDGET_OUTPUT_STATUS
 config LV_Z_MEM_POOL_SIZE
 	default 4096 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
 
+# Same font defaults as ZMK's built-in status screen so LV_SYMBOL_*
+# (Font Awesome glyphs in Montserrat) render instead of hollow boxes.
 config LV_FONT_MONTSERRAT_16
 	default y if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
 
+choice LV_FONT_DEFAULT
+	default LV_FONT_DEFAULT_MONTSERRAT_16 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+endchoice
+
 config LV_FONT_MONTSERRAT_12
 	default y if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+
+choice ZMK_LV_FONT_DEFAULT_SMALL
+	default ZMK_LV_FONT_DEFAULT_SMALL_MONTSERRAT_12 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+endchoice
 
 endif
